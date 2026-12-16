@@ -1,75 +1,138 @@
 # Exercises
 
-To be successful in the "Self-host Orchestration & Tooling Engineer" role, there are a few necessary skills. This role will be taking on
-responsibility of a few key areas in an fairly autonomous way. The following exercises will demonstrate those needed
-skills. Each one of these skills will be used on a weekly basis, if not a daily one.
+These exercises cover the work the Self-Host Orchestration & Tooling (SHOT) team does every week:
+building container images, running them with Docker Compose, standing up Kubernetes, and
+maintaining Helm charts.
 
-**Note:** Feel free to use documentation, articles, and/or videos on the topics here; just like you would do in such a
-position in daily work. This is **NOT** a knowledge test.
+**This is not a knowledge test.** Use documentation, articles, videos and AI tools, just as you
+would at work. If you use AI tools, tell us where in `DECISIONS.md` (exercise 5) and what you
+checked yourself.
 
-## 1. Exercise: Dockerfiles
+**Time:** aim for about **4 hours**. You don't have to finish everything. A partial submission
+with clear notes on what you'd do next is better than a rushed complete one. The stretch goals are
+optional, and you don't need them for a strong submission.
 
-Container images are the building blocks of our self-host stack. Understanding how to create them from scratch is
-important for the success of this role. Use the provided application to build a Dockerfile
+**What happens next:** in the team interview we'll walk through your submission together and talk
+about the choices you made.
 
-### Exercise 1: Acceptance Criteria
+All paths below are relative to `roles/SHOT/`.
 
-- Dockerfile in the root of the `roles/SHOT/` directory
-- Dockerfile uses python:3.12.5-slim as the base image
-- The exposed port on the container is port 8080
+## 1. Dockerfile
+
+Container images are the building blocks of our self-host stack. Write a Dockerfile for the
+provided application.
+
+### Exercise 1: Acceptance criteria
+
+- `Dockerfile` in `roles/SHOT/`.
+- It uses a `python:3.12-slim` base image.
+- The container listens on port `8080`.
+- The container does not run as root.
+- `/version` returns the version from `version.json`.
 
 ### Exercise 1: Validation
 
 ```bash
-docker run -e BW_MESSAGE='hey' -p 8080:8080 $IMAGE_NAME
+docker build -t bw-shot-exercise roles/SHOT
+docker run --rm -e BW_MESSAGE='hey' -p 8080:8080 bw-shot-exercise
 
-curl http://localhost:8080/         ## Expected result: {"message": "Hi from Bitwarden!"}
-curl http://localhost:8080/custom   ## Expected result: {"message": "hey"}
+curl http://localhost:8080/          # {"message":"Hi from Bitwarden!"}
+curl http://localhost:8080/custom    # {"message":"hey"}
+curl http://localhost:8080/version   # {"version":"0.1.0"}
 ```
 
-## 2. Exercise: Docker Compose Files
+## 2. Docker Compose
 
-Our self-host stack uses a docker compose file to orchestrate the Bitwarden containers on the end user's VMs. Build a
-docker-compose file that has both the image created with the above Dockerfile and an nginx container in front of it.
+Our self-host stack uses Docker Compose to run the Bitwarden containers on customers' VMs. Write a
+compose file that runs the image from exercise 1 behind an nginx reverse proxy.
 
-### Exercise 2: Acceptance Criteria
+### Exercise 2: Acceptance criteria
 
-- docker-compose file in the `roles/SHOT/` directory
-- service named `app` that uses an image named `bw-shot-exercise` built from the Dockerfile in exercise 1.
-- service running an nginx container in front of `app` available at port `8081`
-- `app` is ONLY accessible through the nginx container and not from localhost
+- A compose file (`compose.yaml` or `docker-compose.yml`) in `roles/SHOT/`.
+- A service named `app` that builds the image `bw-shot-exercise` from the exercise 1 Dockerfile.
+- An nginx service in front of `app`, published on host port `8081`.
+- `app` is reachable **only** through nginx. It publishes no ports on the host.
+- The custom message is set in the compose configuration.
 
-## 3. Exercise: Kubernetes
+### Exercise 2: Validation
 
-This role maintains Helm charts for the self-host stack and is responsible for creating and testing new features for our charts. Create a Kubernetes cluster that you can use in our next exercise. Choose your tool of choice, if you use a script or IaC, place it into the `roles/SHOT/kubernetes` directory.
+```bash
+docker compose -f roles/SHOT/compose.yaml up -d --build
 
-Some examples of tools you can use:
+curl http://localhost:8081/          # {"message":"Hi from Bitwarden!"}
+curl http://localhost:8081/custom    # {"message":"<your configured message>"}
+curl http://localhost:8080/          # fails: app is not published on the host
+```
 
-- [Terraform](https://developer.hashicorp.com/terraform)/[Pulumi](https://www.pulumi.com/) for a cloud hosted Kubernetes cluster
-- [KIND](https://kind.sigs.k8s.io/)/[Minikube](https://minikube.sigs.k8s.io/) for a local Kubernetes cluster
+## 3. Kubernetes cluster
 
-### Exercise 3: Acceptance Criteria
+Create a Kubernetes cluster for exercise 4. Use any tool you like, for example:
 
-- Kuberentes cluster is running and deployment is reproducible
-- Any IaC files exist in the `roles/SHOT/kubernetes` directory
+- [KIND](https://kind.sigs.k8s.io/) or [Minikube](https://minikube.sigs.k8s.io/) for a local
+  cluster.
+- [Terraform](https://developer.hashicorp.com/terraform) or [Pulumi](https://www.pulumi.com/) for
+  a managed cluster (we run on Azure, so AKS is welcome but not required).
 
-## 4. Exercise: Helm Chart
+If you use a cloud provider, don't leave the cluster running for us. We won't need access to it,
+and we don't expect you to spend money on this exercise.
 
-This role is responsible for maintaining the official Bitwarden Helm Charts. Create a Helm chart that deploys the Docker image you built in exercise 1. Place the chart into the `roles/SHOT/kubernetes` directory.
+### Exercise 3: Acceptance criteria
 
-### Exercise 4: Acceptance Criteria
+- The cluster is **reproducible**: someone else can create the same cluster from the files in
+  `roles/SHOT/kubernetes/` by following `roles/SHOT/kubernetes/README.md`.
+- The cluster has an ingress controller (or Gateway API implementation) that exercise 4 can use,
+  installed as part of the documented steps.
+- Scripts and IaC files are in `roles/SHOT/kubernetes/`.
 
-- A Helm Chart that has
-  + One deployment of the python app; configurable image versions
-  + Ingress pointing to the python app; configurable for TLS and custom hostname
-  + A values file that can be used to configure the chart, including the custom message return by the app
-  + A test file that tests the chart
-  + Passed `helm lint`
+## 4. Helm chart
+
+SHOT maintains the official Bitwarden Helm charts. Write a chart that deploys the image from
+exercise 1.
+
+Your cluster needs to be able to pull the image. Load it into a local cluster (for example
+`kind load docker-image bw-shot-exercise` or `minikube image load bw-shot-exercise`) or push it to
+a registry. Say which you did in the chart's README.
+
+### Exercise 4: Acceptance criteria
+
+The chart is in `roles/SHOT/kubernetes/helm-chart/` and has:
+
+- A Deployment of the app, with a configurable image repository and tag.
+- A Service, and an Ingress (or HTTPRoute) to it, with a configurable hostname and TLS.
+- A values file that configures the chart, including the custom message the app returns.
+- Liveness and readiness probes, resource requests and limits, and a securityContext that runs the
+  app as non-root.
+- Tests for the chart. A `helm test` hook or [helm-unittest](https://github.com/helm-unittest/helm-unittest)
+  are both fine. Say in the chart's README how to run them.
+- A short README covering the values and how to install the chart.
+- `helm lint` passes.
 
 ### Exercise 4: Validation
 
 ```bash
-helm lint roles/SHOT/kubernetes/helm-chart ## Expected result: Linting passed
-helm install bw-shot-exercise roles/SHOT/kubernetes/helm-chart ## Expected result: Deployment created
-curl $HOSTNAME/custom ## Expected result: {"message": "hey!"}
+helm lint roles/SHOT/kubernetes/helm-chart
+helm install bw-shot-exercise roles/SHOT/kubernetes/helm-chart --set <your message value>='hey'
+# Run your chart tests (helm test bw-shot-exercise, or helm unittest)
+
+curl http://<your hostname>/custom   # {"message":"hey"}
 ```
+
+## 5. Decisions
+
+Add `DECISIONS.md` to `roles/SHOT/`. Keep it to about one page:
+
+- The main choices you made and why: base image, cluster tool, ingress, how the chart is
+  configured.
+- What you would change before running this in production.
+- What you'd do with more time, and anything you didn't finish.
+- Where you used AI tools, if you did.
+
+## Stretch goals (optional)
+
+Pick any or none:
+
+- **CI:** a GitHub Actions workflow that runs the unit tests, builds the image, and lints and tests
+  the chart.
+- **GitOps:** deploy the chart with Argo CD or Flux. Put the manifests in
+  `roles/SHOT/kubernetes/gitops/`.
+- **App change:** add a `/healthz` endpoint with a unit test, and use it in the chart's probes.

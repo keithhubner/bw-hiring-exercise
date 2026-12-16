@@ -1,40 +1,55 @@
-# bw-shot-exercise
+# SHOT take-home exercise
 
-## Exercises Overview
+The take-home exercise for **Senior Software Engineer, Self-Host Orchestration** on Bitwarden's
+Self-Host Orchestration & Tooling (SHOT) team.
 
-To be successful in the "Self-host Orchestration & Tooling Engineer" role, there are a few necessary skills. This role will be taking on
-responsibility of a few key areas in an fairly autonomous way. The following exercises will demonstrate those needed
-skills. Each one of these skills will be used on a weekly basis, if not a daily one.
+## Overview
 
-1. Writing Dockerfiles
-2. Writing docker-compose files
-3. Deploying a Kubernetes cluster
-4. Writing a Helm Chart
+The exercises are in [`exercises/README.md`](exercises/README.md):
 
-**Note:** Feel free to use documentation, articles, and/or videos on the topics here; just like you would do in such a
-position in daily work. This is **NOT** a knowledge test. 
+1. Write a Dockerfile for a small Python API.
+2. Run it behind nginx with Docker Compose.
+3. Create a reproducible Kubernetes cluster.
+4. Write a Helm chart for the API.
+5. Write a short note on the decisions you made.
 
-### Getting started
+Plan on about 4 hours. Use any documentation or tools you like, AI included. This is not a
+knowledge test.
 
-Fork this repo
+## Getting started
 
-Proceed to the exercises in `/exercises`
+**Please don't fork this repository.** Forks of a public repository are public, so other
+candidates could see your work. Instead:
 
-Once complete, share the link to your forked repo with your recruiter.
+1. Create a new **private** repository on GitHub.
+2. Clone this repository and push it to your private one:
+
+   ```bash
+   git clone https://github.com/keithhubner/bw-hiring-exercise.git
+   cd bw-hiring-exercise
+   git remote set-url origin https://github.com/<you>/<your-private-repo>.git
+   git push -u origin main
+   ```
+
+3. Work through the exercises, committing as you go. We read the commit history too.
+4. When you're done, invite the reviewers your recruiter gives you as collaborators on the
+   private repository, and let your recruiter know.
 
 ---
 
 ## Requirements
 
-- pipenv
-- docker
+- Docker (with Docker Compose)
+- `kubectl` and Helm
+- A way to create a Kubernetes cluster (for example KIND, Minikube, or a cloud account)
+- Python 3.12 and pipenv, to run the app and its tests locally
 
 ## Development
 
 ### Setup
 
 ```bash
-pipenv install
+cd roles/SHOT
 pipenv install --dev
 ```
 
@@ -44,9 +59,16 @@ pipenv install --dev
 pipenv run pytest
 ```
 
-### Running Api
+### Running the API
 
 ```bash
-pipenv shell
-uvicorn src.app:app
+pipenv run uvicorn src.app:app --port 8080
 ```
+
+### Endpoints
+
+| Path       | Returns                                                         |
+|------------|-----------------------------------------------------------------|
+| `/`        | `{"message": "Hi from Bitwarden!"}`                             |
+| `/custom`  | The value of the `BW_MESSAGE` environment variable as `message` |
+| `/version` | The version from `version.json`                                 |
