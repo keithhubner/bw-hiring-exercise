@@ -1,15 +1,15 @@
-import json
 import pytest
 
 from fastapi.testclient import TestClient
 
 from src.app import app
-from src.app import add_message
+from src.app import add_message, DEFAULT_MESSAGE
 
 
 @pytest.fixture
 def api_client() -> TestClient:
     return TestClient(app)
+
 
 def test_add_message() -> None:
     test_message = "test message"
@@ -35,7 +35,15 @@ def test_custom_call(monkeypatch, api_client: TestClient) -> None:
     assert response.json() == {"message": "hey"}
 
 
-def test_custom_call(api_client: TestClient) -> None:
+def test_custom_call_without_message(monkeypatch, api_client: TestClient) -> None:
+    monkeypatch.delenv("BW_MESSAGE", raising=False)
+
+    response = api_client.get("/custom")
+    assert response.status_code == 200
+    assert response.json() == {"message": DEFAULT_MESSAGE}
+
+
+def test_version_call(api_client: TestClient) -> None:
     response = api_client.get("/version")
     assert response.status_code == 200
-    assert response.json()["version"] == "0.0.0"
+    assert response.json()["version"] == "0.1.0"
