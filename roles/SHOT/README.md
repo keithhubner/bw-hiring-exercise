@@ -25,7 +25,7 @@ candidates could see your work. Instead:
 2. Clone this repository and push it to your private one:
 
    ```bash
-   git clone https://github.com/mimartin12/bw-hiring-exercise.git
+   git clone https://github.com/keithhubner/bw-hiring-exercise.git
    cd bw-hiring-exercise
    git remote set-url origin https://github.com/<you>/<your-private-repo>.git
    git push -u origin main
