@@ -2,4 +2,4 @@
 
 Roles:
 
-- [Self-host Orchestration & Tooling Engineer](roles/SHOT/README.md)
+- [Senior Software Engineer, Self-Host Orchestration](roles/SHOT/README.md)
